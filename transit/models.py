@@ -60,6 +60,11 @@ class DriverProfile(models.Model):
         related_name="driver", on_delete=models.SET_NULL,
     )
     is_online = models.BooleanField(default=False)
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    speed = models.FloatField(default=0)
+    heading = models.FloatField(default=0)
+    last_update = models.DateTimeField(null=True, blank=True)
 
     def str(self):
         return self.user.get_full_name() or self.user.username  

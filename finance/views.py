@@ -13,7 +13,11 @@ from rest_framework.response import Response
 
 from .models import Transaction
 from .utils import transaction_to_dict
+from io import BytesIO
 
+from django.http import HttpResponse
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
 
 def get_range(request, required):
     period = request.query_params.get("period")
@@ -83,3 +87,75 @@ def transactions(request):
         qs = qs.filter(q)
 
     return Response([transaction_to_dict(t) for t in qs])
+@api_view(["GET"])
+def revenue_by_line(request):
+    start, end = get_range(request, required=True)
+    rows = (
+        Transaction.objects.filter(
+            kind=Transaction.Kind.PAYMENT,
+            status=Transaction.Status.SUCCESS,
+            created_at__date__range=(start, end),
+            line__isnull=False,
+        )
+        .values("line_id", "line__name")
+        .annotate(total=Sum("amount"))
+        .order_by("-total")
+    )
+    grand = sum(r["total"] for r in rows)
+    data = [
+        {
+            "line_id": r["line_id"],
+            "line": r["line__name"],
+            "revenue": r["total"],
+            "percent": round(r["total"] * 100 / grand, 1) if grand else 0,
+        }
+        for r in rows
+    ]
+    return Response(data)
+@api_view(["GET"])
+def export(request):
+    if request.query_params.get("format", "xlsx") != "xlsx":
+        return Response({"message": "الصيغة المدعومة: xlsx"}, status=400)
+
+    rng = get_range(request, required=True)
+    qs = (
+        Transaction.objects.select_related("user", "line", "bus")
+        .filter(created_at__date__range=rng)
+        .order_by("-created_at")
+    )
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Transactions"
+    ws.sheet_view.rightToLeft = True
+
+    headers = ["رقم المعاملة", "الراكب", "الخط", "الحافلة", "المبلغ", "التاريخ", "الوقت", "الحالة"]
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="0F1B33")
+
+    for t in qs:
+        local = timezone.localtime(t.created_at)
+        ws.append([
+            t.code,
+            t.user.get_full_name() or t.user.username,
+            t.line.name if t.line else "",
+            t.bus.plate if t.bus else "",
+            t.amount,
+            local.date().isoformat(),
+            local.strftime("%H:%M"),
+            t.status,
+        ])
+
+    for col, width in zip("ABCDEFGH", (14, 20, 24, 14, 12, 14, 10, 12)):
+        ws.column_dimensions[col].width = width
+
+    buf = BytesIO()
+    wb.save(buf)
+    response = HttpResponse(
+        buf.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="transactions.xlsx"'
+    return response

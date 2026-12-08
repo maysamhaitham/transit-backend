@@ -4,7 +4,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-
+from django.utils import timezone
 from .models import Bus, DriverProfile, Line
 from .serializers import LineListSerializer, LineSerializer, BusSerializer
 
@@ -92,3 +92,31 @@ class BusViewSet(viewsets.ModelViewSet):
                 driver.save()
 
         return Response({"ok": True, "bus": fresh_bus(bus.pk)})
+    @action(detail=False, methods=["get"], url_path="live-tracking")
+    def live_tracking(self, request):
+        drivers = (
+            DriverProfile.objects.filter(
+                is_online=True,
+                bus__isnull=False,
+                lat__isnull=False,
+                lng__isnull=False,
+            )
+            .select_related("user", "bus__line")
+            .order_by("bus_id")
+        )
+        now = timezone.now()
+        data = []
+        for d in drivers:
+            secs = int((now - d.last_update).total_seconds()) if d.last_update else 0
+            data.append({
+                "bus_id": d.bus.id,
+                "plate": d.bus.plate,
+                "line": d.bus.line.name if d.bus.line else None,
+                "driver": d.user.get_full_name() or d.user.username,
+                "lat": d.lat,
+                "lng": d.lng,
+                "speed": d.speed,
+                "heading": d.heading,
+                "last_update": "الآن" if secs < 60 else f"منذ {secs // 60} دقيقة",
+            })
+        return Response({"active_buses": data})
