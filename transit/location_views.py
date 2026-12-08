@@ -1,6 +1,8 @@
 from django.utils import timezone
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+
+from accounts.permissions import IsDriver
 
 from .models import DriverProfile
 
@@ -17,6 +19,7 @@ def to_float(value, default=0.0):
 
 
 @api_view(["POST"])
+@permission_classes([IsDriver])
 def update_location(request):
     driver = get_driver(request)
     if driver is None:
@@ -38,6 +41,7 @@ def update_location(request):
 
 
 @api_view(["POST"])
+@permission_classes([IsDriver])
 def go_offline(request):
     driver = get_driver(request)
     if driver is None:

@@ -3,7 +3,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.decorators import (
     api_view, authentication_classes, permission_classes,
 )
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 
@@ -33,11 +33,13 @@ def login(request):
 
 
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def logout(request):
     Token.objects.filter(user=request.user).delete()
     return Response({"ok": True})
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def me(request):
     return Response({"ok": True, "user": user_data(request.user)})

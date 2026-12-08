@@ -145,7 +145,8 @@ REST_FRAMEWORK = {
           "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
+        "accounts.permissions.IsSuperAdmin",
     ],
     "URL_FORMAT_OVERRIDE": None,
 }
+TOKEN_LIFETIME_HOURS = 24
