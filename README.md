@@ -11,7 +11,7 @@ Django REST API لمنظومة النقل العام (لوحة الإدارة و
 
 1. أنشئي ملف .env بجانب manage.py وعدّلي DB_PASSWORD (كلمة سر PostgreSQL):
 
-copy .env.example .env
+
 2. شغّلي:
 
 python -m venv venv
