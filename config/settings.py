@@ -46,10 +46,10 @@ INSTALLED_APPS = [
     'complaints',
     'finance',
     'rest_framework.authtoken',
+    
 ]
 
 MIDDLEWARE = [ 'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.security.SecurityMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -151,3 +151,4 @@ REST_FRAMEWORK = {
     "URL_FORMAT_OVERRIDE": None,
 }
 TOKEN_LIFETIME_HOURS = 24
+CORS_ALLOW_ALL_ORIGINS= True

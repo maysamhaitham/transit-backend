@@ -27,13 +27,14 @@ class Stop(models.Model):
     class Meta:
         ordering = ["order"]
 
-    def str(self):
+    def __str__(self):
         return f"{self.name} ({self.line.name})"
 class Bus(models.Model):
     class Status(models.TextChoices):
         ONLINE = "أونلاين", "أونلاين"
         BROKEN = "معطل", "معطل"
         SPARE = "احتياطي", "احتياطي"
+        MAINTENANCE = "قيد الصيانة" , "قيد الصيانة"
 
     plate = models.CharField(max_length=20, unique=True)
     seats = models.PositiveIntegerField()
