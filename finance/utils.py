@@ -12,7 +12,7 @@ def transaction_to_dict(tx):
     return {
         "id": tx.code,
         "who": tx.user.get_full_name() or tx.user.username,
-        "line": tx.line.name if tx.line else None,
+        "line": tx.line.name if tx.line else (tx.line_name or None),
         "bus": tx.bus.plate if tx.bus else None,
         "amount": tx.amount,
         "time": fmt_time(tx.created_at),

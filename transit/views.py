@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from .models import Bus, DriverProfile, Line
 from .serializers import LineListSerializer, LineSerializer, BusSerializer
+from datetime import timedelta
 
 
 def fresh_bus(pk):
@@ -26,6 +27,7 @@ class LineViewSet(viewsets.ModelViewSet):
 
 
 class BusViewSet(viewsets.ModelViewSet):
+    UNAVAILABLE = (Bus.Status.BROKEN, Bus.Status.MAINTENANCE)
     serializer_class = BusSerializer
     filter_backends = [filters.SearchFilter, DjangoFilterBackend]
     search_fields = ["plate"]
@@ -76,7 +78,7 @@ class BusViewSet(viewsets.ModelViewSet):
         if request.data.get("driver_id") is not None:
             driver = get_object_or_404(DriverProfile, pk=request.data.get("driver_id"))
 
-        if bus.status == Bus.Status.BROKEN:
+        if bus.status in self.UNAVAILABLE:
             return Response({"ok": False, "message": "الحافلة معطلة"}, status=400)
 
         current = DriverProfile.objects.filter(bus=bus).first()
@@ -94,6 +96,7 @@ class BusViewSet(viewsets.ModelViewSet):
         return Response({"ok": True, "bus": fresh_bus(bus.pk)})
     @action(detail=False, methods=["get"], url_path="live-tracking")
     def live_tracking(self, request):
+        cutoff = timezone.now() - timedelta(minutes=2)
         drivers = (
             DriverProfile.objects.filter(
                 is_online=True,

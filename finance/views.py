@@ -63,6 +63,11 @@ def summary(request):
 @api_view(["GET"])
 def transactions(request):
     qs = Transaction.objects.select_related("user", "line", "bus").order_by("-created_at")
+    kind = request.query_params.get("kind")
+    if kind:
+        qs = qs.filter(kind=kind)
+    else:
+        qs = qs.exclude(kind=Transaction.Kind.TOPUP)
 
     rng = get_range(request, required=False)
     if rng:
@@ -120,6 +125,7 @@ def export(request):
     rng = get_range(request, required=True)
     qs = (
         Transaction.objects.select_related("user", "line", "bus")
+        .exclude(kind=Transaction.Kind.TOPUP)
         .filter(created_at__date__range=rng)
         .order_by("-created_at")
     )

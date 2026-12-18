@@ -11,7 +11,7 @@ class Wallet(models.Model):
     )
     balance = models.PositiveIntegerField(default=0)
 
-    def str(self):
+    def __str__(self):
         return f"{self.user} - {self.balance}"
 
 
@@ -38,8 +38,9 @@ class Transaction(models.Model):
         max_length=20, choices=Status.choices, default=Status.SUCCESS
     )
     line = models.ForeignKey(
-        "transit.Line", null=True, blank=True, on_delete=models.SET_NULL
-    )
+        "transit.Line", null=True, blank=True, on_delete=models.SET_NULL)
+    line_name = models.CharField(max_length=100, blank=True )    
+    
     bus = models.ForeignKey(
         "transit.Bus", null=True, blank=True, on_delete=models.SET_NULL
     )
@@ -49,5 +50,9 @@ class Transaction(models.Model):
     def code(self):
         return f"TX-{self.id}"
 
-    def str(self):
+    def __str__(self):
         return f"{self.code} ({self.status})"
+    def save(self, *args, **kwargs):
+        if self.line and not self.line_name:
+            self.line_name = self.line.name
+        super().save(*args, **kwargs)

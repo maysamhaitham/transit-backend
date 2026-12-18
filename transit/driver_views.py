@@ -58,6 +58,11 @@ class DriverViewSet(viewsets.ViewSet):
                 profile.bus = None  
             else:
                 bus = get_object_or_404(Bus, pk=bus_id)
+                if bus.status in (Bus.Status.BROKEN, Bus.Status.MAINTENANCE):
+                    return Response(
+                        {"ok": False, "message": "هذه الحافلة معطلة أو قيد الصيانة"},
+                        status=400,
+                    )
                 other = (
                     DriverProfile.objects.filter(bus=bus)
                     .exclude(pk=profile.pk)

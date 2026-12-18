@@ -36,5 +36,5 @@ class Complaint(models.Model):
     def code(self):
         return f"CMP-{self.id}"
 
-    def str(self):
+    def __str__(self):
         return f"{self.code} ({self.status})"

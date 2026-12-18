@@ -53,6 +53,9 @@ def detail(c):
                 .select_related("user", "line", "bus")
                 .order_by("-created_at")[:10]
             )
+            if c.tx and c.tx not in qs:
+                qs = list(qs)
+                qs.insert(0, c.tx)
             related = [transaction_to_dict(t) for t in qs]
         data["transactions"] = related
     return data
@@ -100,7 +103,8 @@ class ComplaintViewSet(viewsets.ViewSet):
             return Response({"ok": False, "message": "القرار لازم يكون مقبولة أو مرفوضة"}, status=400)
         if refund and decision != "مقبولة":
             return Response({"ok": False, "message": "ما بينفع إرجاع مبلغ مع قرار الرفض"}, status=400)
-
+        if decision == "مرفوضة" and not str(note).strip():
+            return Response({"ok": False, "message": "الملاحظة إجبارية عند رفض الشكوى"}, status=400)
         num = parse_num(pk)
         with transaction.atomic():
             c = Complaint.objects.select_for_update().filter(pk=num).first()

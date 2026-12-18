@@ -13,7 +13,7 @@ class Line(models.Model):
     )
     path = models.JSONField(default=list, blank=True)  # [[lat, lng], ...]
 
-    def str(self):
+    def __str__(self):
         return self.name
 
 
@@ -46,7 +46,7 @@ class Bus(models.Model):
         max_length=20, choices=Status.choices, default=Status.SPARE
     )
 
-    def str(self):
+    def __str__(self):
         return self.plate
 
 
@@ -67,5 +67,5 @@ class DriverProfile(models.Model):
     heading = models.FloatField(default=0)
     last_update = models.DateTimeField(null=True, blank=True)
 
-    def str(self):
+    def __str__(self):
         return self.user.get_full_name() or self.user.username  

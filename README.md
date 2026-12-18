@@ -52,6 +52,7 @@ python manage.py runserver
 | /api/drivers/:id | DELETE |
 | /api/complaints , /api/complaints/:id | GET |
 | /api/complaints/:id/resolve | PATCH |
+
 | /api/reports/summary | GET |
 | /api/reports/transactions | GET |
 | /api/reports/revenue-by-line | GET |

@@ -1,6 +1,7 @@
 import secrets
 import string
-
+import re
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
@@ -28,6 +29,16 @@ def driver_to_dict(d):
 class DriverCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150)
     phone = serializers.CharField(max_length=20)
+    def validate_phone(self, value):
+        if not re.fullmatch(r"09\d{8}", value):
+            raise serializers.ValidationError("رقم الهاتف لازم يكون سوري بالشكل 09xxxxxxxx")
+        if User.objects.filter(phone=value).exists():
+            raise serializers.ValidationError("رقم الهاتف مستخدم مسبقاً")
+        return value
+    def validate_licenseExpiry(self, value):
+        if value < timezone.localdate():
+            raise serializers.ValidationError("شهادة السواقة منتهية")
+        return value
     licenseNumber = serializers.CharField(max_length=50)
     licenseExpiry = serializers.DateField()
     busId = serializers.PrimaryKeyRelatedField(
@@ -36,7 +47,11 @@ class DriverCreateSerializer(serializers.Serializer):
     line = serializers.CharField(required=False, allow_blank=True, allow_null=True)
 
     def validate_busId(self, bus):
-        if bus is not None and DriverProfile.objects.filter(bus=bus).exists():
+        if bus is None:
+            return bus
+        if bus.status in (Bus.Status.BROKEN, Bus.Status.MAINTENANCE):
+            raise serializers.ValidationError("هذه الحافلة معطلة أو قيد الصيانة")
+        if DriverProfile.objects.filter(bus=bus).exists():
             raise serializers.ValidationError("هذه الحافلة مرتبطة بسائق آخر")
         return bus
 

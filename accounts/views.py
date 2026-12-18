@@ -28,7 +28,8 @@ def login(request):
             {"ok": False, "message": "اسم المستخدم أو كلمة المرور غير صحيحة"},
             status=401,
         )
-    token, _ = Token.objects.get_or_create(user=user)
+    Token.objects.filter(user=user).delete()
+    token= Token.objects.create(user=user)
     return Response({"ok": True, "token": token.key, "user": user_data(user)})
 
 

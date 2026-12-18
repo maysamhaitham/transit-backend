@@ -26,6 +26,23 @@ class LineListSerializer(serializers.ModelSerializer):
 
 class LineSerializer(serializers.ModelSerializer):
     stops = StopSerializer(many=True, required=False)
+    def validate_fare(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("التعرفة لازم تكون أكبر من 0")
+        return value
+
+    def validate(self, attrs):
+        if self.instance is None or "stops" in attrs:
+            stops = attrs.get("stops", [])
+            if self.instance is None and len(stops) < 2:
+                raise serializers.ValidationError(
+                    {"stops": "لازم محطتين على الأقل لنشر الخط"}
+                )
+            if "stops" in attrs and len(stops) < 2 and attrs.get("status", getattr(self.instance, "status", None)) == Line.Status.PUBLISHED:
+                raise serializers.ValidationError(
+                    {"stops": "لازم محطتين على الأقل لنشر الخط"}
+                )
+        return attrs
 
     class Meta:
         model = Line
@@ -34,6 +51,7 @@ class LineSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         stops = validated_data.pop("stops", [])
+
         line = Line.objects.create(**validated_data)
         for s in stops:
             Stop.objects.create(line=line, **s)
@@ -72,3 +90,7 @@ class BusSerializer(serializers.ModelSerializer):
         if d is None:
             return None
         return d.user.get_full_name() or d.user.username
+    def validate_seats(self, value):
+        if value < 10:
+            raise serializers.ValidationError("سعة الحافلة لازم تكون 10 مقاعد أو أكثر")
+        return value
