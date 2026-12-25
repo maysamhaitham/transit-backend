@@ -49,14 +49,15 @@ def summary(request):
 
     ok_sum = ok.aggregate(s=Sum("amount"))["s"] or 0
     refunded_sum = refunded.aggregate(s=Sum("amount"))["s"] or 0
-    total = ok_sum + refunded_sum
     commissions = 0
+    net_revenue = ok_sum - refunded_sum - commissions
+    
 
     return Response({
-        "net_revenue": total - refunded_sum - commissions,
+        "net_revenue": net_revenue,
         "commissions": commissions,
         "trips_count": ok.count(),
-        "total": total,
+        "total": ok_sum,
     })
 
 

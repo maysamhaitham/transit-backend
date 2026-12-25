@@ -96,7 +96,7 @@ class BusViewSet(viewsets.ModelViewSet):
         return Response({"ok": True, "bus": fresh_bus(bus.pk)})
     @action(detail=False, methods=["get"], url_path="live-tracking")
     def live_tracking(self, request):
-        cutoff = timezone.now() - timedelta(minutes=2)
+        cutoff = timezone.now() - timedelta(minutes=4)
         drivers = (
             DriverProfile.objects.filter(
                 is_online=True,
