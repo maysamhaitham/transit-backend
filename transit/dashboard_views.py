@@ -19,7 +19,7 @@ def overview(request):
     return Response({
         "active_lines": Line.objects.filter(status=Line.Status.PUBLISHED).count(),
         "online_buses": Bus.objects.filter(status=Bus.Status.ONLINE,driver__isnull=False,).count(),
-        "online_drivers": DriverProfile.objects.filter(status=Bus.Status.ONLINE,bus__isnull=False,).count(),
+        "online_drivers": DriverProfile.objects.filter(bus__status=Bus.Status.ONLINE,bus__isnull=False,).count(),
         "pending_complaints": Complaint.objects.filter(
             status=Complaint.Status.PENDING
         ).count(),
