@@ -61,7 +61,7 @@ class BusViewSet(viewsets.ModelViewSet):
             spare.save()
 
             broken.line = None
-            broken.status = Bus.Status.BROKEN
+            broken.status = Bus.Status.MAINTENANCE
             broken.save()
 
             if transfer_driver and driver:
@@ -96,10 +96,10 @@ class BusViewSet(viewsets.ModelViewSet):
         return Response({"ok": True, "bus": fresh_bus(bus.pk)})
     @action(detail=False, methods=["get"], url_path="live-tracking")
     def live_tracking(self, request):
-        cutoff = timezone.now() - timedelta(minutes=4)
+        now = timezone.now()
         drivers = (
             DriverProfile.objects.filter(
-                is_online=True,
+                bus__status=Bus.Status.ONLINE,
                 bus__isnull=False,
                 lat__isnull=False,
                 lng__isnull=False,
@@ -107,10 +107,15 @@ class BusViewSet(viewsets.ModelViewSet):
             .select_related("user", "bus__line")
             .order_by("bus_id")
         )
-        now = timezone.now()
         data = []
         for d in drivers:
-            secs = int((now - d.last_update).total_seconds()) if d.last_update else 0
+            secs = int((now - d.last_update).total_seconds()) if d.last_update else None
+            if secs is None:
+                when = "غير معروف"
+            elif secs < 60:
+                when = "الآن"
+            else:
+                when = f"منذ {secs // 60} دقيقة"
             data.append({
                 "bus_id": d.bus.id,
                 "plate": d.bus.plate,
@@ -120,6 +125,6 @@ class BusViewSet(viewsets.ModelViewSet):
                 "lng": d.lng,
                 "speed": d.speed,
                 "heading": d.heading,
-                "last_update": "الآن" if secs < 60 else f"منذ {secs // 60} دقيقة",
+                "last_update": when,
             })
         return Response({"active_buses": data})

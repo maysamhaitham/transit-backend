@@ -18,8 +18,8 @@ def overview(request):
 
     return Response({
         "active_lines": Line.objects.filter(status=Line.Status.PUBLISHED).count(),
-        "online_buses": Bus.objects.filter(driver__is_online=True,driver__last_update__gte=timezone.now() - timedelta(minutes=4),).count(),
-        "online_drivers": DriverProfile.objects.filter(is_online=True, last_update__gte=timezone.now() - timedelta(minutes=4),).count(),
+        "online_buses": Bus.objects.filter(status=Bus.Status.ONLINE,driver__isnull=False,).count(),
+        "online_drivers": DriverProfile.objects.filter(status=Bus.Status.ONLINE,bus__isnull=False,).count(),
         "pending_complaints": Complaint.objects.filter(
             status=Complaint.Status.PENDING
         ).count(),
